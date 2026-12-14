@@ -17,6 +17,7 @@ const down = ([...grid], pos, steps) => {
         grid[pos.x][y] = 1;
     }
     pos.y -= steps;
+    x;
     return grid;
 };
 
