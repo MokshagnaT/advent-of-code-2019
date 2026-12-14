@@ -1,116 +1,117 @@
-const down = ([...grid], pos, steps) => {
-    for (let y = pos.y + 1; y <= pos.y + steps; y++) {
-        if (pos.y + y > grid.length) {
-            grid.push(Array(pos.x).fill(0));
-        }
-        grid[pos.x][y] = 1;
+const up = (pos, steps) => {
+    const filledCells = [];
+    for (let i = 0; i < steps; i++) {
+        pos.y--;
+        pos.step++;
+        filledCells.push({ ...pos });
     }
-    pos.y += steps;
-    console.log(grid);
-
-    return grid;
+    return filledCells;
 };
 
-const up = ([...grid], pos, steps) => {
-    for (let y = pos.y - 1; y >= pos.y - steps; y--) {
-        // console.log(Array(grid[pos.x].length).fill(0));
-
-        if (pos.y - y < 0) {
-            const row = Array(grid[0].length).fill(0);
-            grid.unshift(row);
-        }
-        grid[pos.x][Math.max(y, 0)] = 1;
+const down = (pos, steps) => {
+    const filledCells = [];
+    for (let i = 0; i < steps; i++) {
+        pos.y++;
+        pos.step++;
+        filledCells.push({ ...pos });
     }
-    pos.y -= steps;
-    console.log(grid);
-    return grid;
+    return filledCells;
 };
 
-const left = ([...grid], pos, steps) => {
-    for (let x = pos.x - 1; x >= pos.x - steps; x--) {
-        if (pos.x - x < 0) {
-            for (const row of grid) {
-                row.unshift(0);
-            }
-        }
-        grid[Math.max(x, 0)][pos.y] = 1;
+const left = (pos, steps) => {
+    const filledCells = [];
+    for (let i = 0; i < steps; i++) {
+        pos.x--;
+        pos.step++;
+        filledCells.push({ ...pos });
     }
-    pos.x -= steps;
-    return grid;
+    return filledCells;
 };
 
-const right = ([...grid], pos, steps) => {
-    for (let x = pos.x + 1; x <= pos.x + steps; x++) {
-        if (pos.x + x > grid[pos.x].length) {
-            for (const row of grid) {
-                row.push(0);
-            }
-        }
-        grid[x][pos.y] = 1;
+const right = (pos, steps) => {
+    const filledCells = [];
+    for (let i = 0; i < steps; i++) {
+        pos.x++;
+        pos.step++;
+        filledCells.push({ ...pos });
     }
-    pos.x += steps;
-    return grid;
+    return filledCells;
 };
 
-const moveWire = (path) => {
-    let grid = [[0, 0]];
-    const pos = { x: 0, y: 0 };
-    let x = 0;
-    let y = 0;
+const drawPath = (path) => {
+    let grid = [];
+    const pos = { x: 0, y: 0, step: 0 };
     for (const move of path) {
         const steps = Number(move.slice(1));
         switch (move.slice(0, 1)) {
             case "U":
-                grid = up(grid, pos, steps);
+                grid.push(...up(pos, steps));
                 break;
             case "D":
-                grid = down(grid, pos, steps);
+                grid.push(...down(pos, steps));
                 break;
             case "L":
-                grid = left(grid, pos, steps);
+                grid.push(...left(pos, steps));
                 break;
             case "R":
-                grid = right(grid, pos, steps);
+                grid.push(...right(pos, steps));
                 break;
         }
     }
     return grid;
 };
 
-const gridSize = (path) => {
-    const pos = { x: 0, y: 0 };
-    let x = 0;
-    let y = 0;
-    let minY = 0;
-    let maxY = 0;
-    let minX = 0;
-    let maxX = 0;
-    for (const move of path) {
-        const steps = Number(move.slice(1));
-        switch (move.slice(0, 1)) {
-            case "L":
-                x -= steps;
-                minX = x < minX ? x : minX; //-7 ->
-                break;
-            case "R":
-                x += steps;
-                maxX = x > minX ? x : minX;
-                break;
-            case "U":
-                y -= steps;
-                minY = y < minY ? y : minY;
-                break;
-            case "D":
-                y += steps;
-                maxY = y > maxY ? y : maxY;
-                break;
+const areIntersecting = (point1, point2) => {
+    return point1.x === point2.x && point1.y === point2.y;
+};
+
+const findIntersectingPoints = (path1, path2) => {
+    const intersectingPoints = [];
+    for (let i = 0; i < Math.max(path1.length, path2.length); i++) {
+        for (let j = 0; j < Math.min(path1.length, path2.length); j++) {
+            if (areIntersecting(path1[i], path2[j])) {
+                intersectingPoints.push({
+                    ...path1[i],
+                    stepsOfWire1: path1[i].step,
+                    stepsOfWire2: path2[j].step,
+                });
+            }
         }
     }
-    return {
-        width: Math.abs(minX) + maxX + 1,
-        height: Math.abs(minY) + maxY + 1,
-        centralPort: { x: Math.abs(minX + 1), y: Math.abs(minY + 1) },
-    };
+    // console.log(intersectingPoints);
+
+    return intersectingPoints;
+};
+
+const manhattanDistance = (point) => {
+    return Math.abs(point.x - 0) + Math.abs(point.y - 0);
+};
+
+const findClosestIntersectionFromCentralPort = (path1, path2) => {
+    const intersectingPoints = findIntersectingPoints(path1, path2);
+    let closestIntersectionDistance = Infinity;
+    for (const intersectingPoint of intersectingPoints) {
+        const currentManhattanDistance = manhattanDistance(intersectingPoint);
+        closestIntersectionDistance =
+            currentManhattanDistance < closestIntersectionDistance
+                ? currentManhattanDistance
+                : closestIntersectionDistance;
+    }
+    return closestIntersectionDistance;
+};
+
+const findClosestIntersectionToBothWires = (path1, path2) => {
+    const intersectingPoints = findIntersectingPoints(path1, path2);
+    let lowestStepCount = Infinity;
+    for (const intersectingPoint of intersectingPoints) {
+        const stepCountOfBothWires =
+            intersectingPoint.stepsOfWire1 + intersectingPoint.stepsOfWire2;
+        lowestStepCount =
+            stepCountOfBothWires < lowestStepCount
+                ? stepCountOfBothWires
+                : lowestStepCount;
+    }
+    return lowestStepCount;
 };
 
 const pathOfWire1 = [
@@ -416,6 +417,7 @@ const pathOfWire1 = [
     "U404",
     "R294",
 ];
+
 const pathOfWire2 = [
     "L1010",
     "D347",
@@ -720,4 +722,8 @@ const pathOfWire2 = [
     "R831",
 ];
 
-console.log(gridSize(["U7", "R6", "D8", "L7"]));
+const tracedPath1 = drawPath(pathOfWire1);
+const tracedPath2 = drawPath(pathOfWire2);
+
+// console.log(findClosestIntersectionFromCentralPort(tracedPath1, tracedPath2)); // 225
+console.log(findClosestIntersectionToBothWires(tracedPath1, tracedPath2));
