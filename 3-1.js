@@ -1,33 +1,39 @@
-const up = ([...grid], pos, steps) => {
-    for (let y = pos.y + 1; y <= pos.y + steps; y++) {
-        if (grid[pos.x][pos.y + y] === undefined) {
-            grid.unshift(Array(pos.x).fill(0));
-        }
-        grid[pos.x][y] = 1;
-    }
-    pos.y += steps;
-    return grid;
-};
-
 const down = ([...grid], pos, steps) => {
-    for (let y = pos.y - 1; y >= pos.y - steps; y--) {
-        if (grid[pos.x][pos.y - y] === undefined) {
+    for (let y = pos.y + 1; y <= pos.y + steps; y++) {
+        if (pos.y + y > grid.length) {
             grid.push(Array(pos.x).fill(0));
         }
         grid[pos.x][y] = 1;
     }
+    pos.y += steps;
+    console.log(grid);
+
+    return grid;
+};
+
+const up = ([...grid], pos, steps) => {
+    for (let y = pos.y - 1; y >= pos.y - steps; y--) {
+        // console.log(Array(grid[pos.x].length).fill(0));
+
+        if (pos.y - y < 0) {
+            const row = Array(grid[0].length).fill(0);
+            grid.unshift(row);
+        }
+        grid[pos.x][Math.max(y, 0)] = 1;
+    }
     pos.y -= steps;
+    console.log(grid);
     return grid;
 };
 
 const left = ([...grid], pos, steps) => {
     for (let x = pos.x - 1; x >= pos.x - steps; x--) {
-        if (grid[pos.x - x][pos.y] === undefined) {
+        if (pos.x - x < 0) {
             for (const row of grid) {
-                row.push(0);
+                row.unshift(0);
             }
         }
-        grid[x][pos.y] = 1;
+        grid[Math.max(x, 0)][pos.y] = 1;
     }
     pos.x -= steps;
     return grid;
@@ -35,7 +41,7 @@ const left = ([...grid], pos, steps) => {
 
 const right = ([...grid], pos, steps) => {
     for (let x = pos.x + 1; x <= pos.x + steps; x++) {
-        if (grid[pos.x + x][pos.y] === undefined) {
+        if (pos.x + x > grid[pos.x].length) {
             for (const row of grid) {
                 row.push(0);
             }
@@ -47,13 +53,13 @@ const right = ([...grid], pos, steps) => {
 };
 
 const moveWire = (path) => {
-    const grid = [];
+    let grid = [[0, 0]];
     const pos = { x: 0, y: 0 };
     let x = 0;
     let y = 0;
     for (const move of path) {
         const steps = Number(move.slice(1));
-        switch (move[0]) {
+        switch (move.slice(0, 1)) {
             case "U":
                 grid = up(grid, pos, steps);
                 break;
@@ -71,7 +77,41 @@ const moveWire = (path) => {
     return grid;
 };
 
-const wireSize = (path1, path2) => {};
+const gridSize = (path) => {
+    const pos = { x: 0, y: 0 };
+    let x = 0;
+    let y = 0;
+    let minY = 0;
+    let maxY = 0;
+    let minX = 0;
+    let maxX = 0;
+    for (const move of path) {
+        const steps = Number(move.slice(1));
+        switch (move.slice(0, 1)) {
+            case "L":
+                x -= steps;
+                minX = x < minX ? x : minX; //-7 ->
+                break;
+            case "R":
+                x += steps;
+                maxX = x > minX ? x : minX;
+                break;
+            case "U":
+                y -= steps;
+                minY = y < minY ? y : minY;
+                break;
+            case "D":
+                y += steps;
+                maxY = y > maxY ? y : maxY;
+                break;
+        }
+    }
+    return {
+        width: Math.abs(minX) + maxX + 1,
+        height: Math.abs(minY) + maxY + 1,
+        centralPort: { x: Math.abs(minX + 1), y: Math.abs(minY + 1) },
+    };
+};
 
 const pathOfWire1 = [
     "R1009",
@@ -680,4 +720,4 @@ const pathOfWire2 = [
     "R831",
 ];
 
-console.log(moveWire(["U10", "L5"]));
+console.log(gridSize(["U7", "R6", "D8", "L7"]));
